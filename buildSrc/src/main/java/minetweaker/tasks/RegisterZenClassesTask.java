@@ -22,6 +22,7 @@ import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -62,16 +63,26 @@ public abstract class RegisterZenClassesTask extends DefaultTask {
 		String fullClassName = className.replace('.', '/');
 
 		// generate class
-		ClassWriter output = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+		ClassWriter output = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
 		output.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, fullClassName, null, "java/lang/Object", null);
 
 		MethodVisitor method = output.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "getClasses", "(Ljava/util/List;)V", null, null);
 		method.visitCode();
 
+		// loading a class whose superclass belongs to an absent mod throws, skip just that class
 		for (String clsName : classNames) {
+			Label start = new Label(), end = new Label(), handler = new Label(), next = new Label();
+			method.visitTryCatchBlock(start, end, handler, "java/lang/NoClassDefFoundError");
+			method.visitLabel(start);
 			method.visitVarInsn(Opcodes.ALOAD, 0);
 			method.visitLdcInsn(Type.getType("L" + clsName + ";"));
 			method.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", true);
+			method.visitInsn(Opcodes.POP);
+			method.visitLabel(end);
+			method.visitJumpInsn(Opcodes.GOTO, next);
+			method.visitLabel(handler);
+			method.visitInsn(Opcodes.POP);
+			method.visitLabel(next);
 		}
 
 		for (OnRegisterMethod onRegisterMethod : onRegisterMethods) {
