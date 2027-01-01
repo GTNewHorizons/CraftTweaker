@@ -632,6 +632,15 @@ public class MineTweakerImplementationAPI {
      * Called to reload scripts. Must be called after setting a new script provider in order to reload scripts.
      */
     public static void reload() {
+        logger.setBuffered(true);
+        try {
+            reloadScripts();
+        } finally {
+            logger.setBuffered(false);
+        }
+    }
+
+    private static void reloadScripts() {
         blockInfoPlayers.clear();
 
         logger.clear();

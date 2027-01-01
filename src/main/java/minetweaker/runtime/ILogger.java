@@ -27,4 +27,6 @@ public interface ILogger {
 
     @ZenMethod
     public void logError(String message, Throwable exception);
+
+    default void setBuffered(boolean buffered) {}
 }
