@@ -14,6 +14,7 @@ public class FileLogger implements ILogger {
             .compile("(?i)" + String.valueOf('\u00a7') + "[0-9A-FK-OR]");
     private final Writer writer;
     private final PrintWriter printWriter;
+    private boolean buffered;
 
     public FileLogger(File output) {
         try {
@@ -23,6 +24,19 @@ public class FileLogger implements ILogger {
             throw new RuntimeException("What the heck?");
         } catch (FileNotFoundException ex) {
             throw new RuntimeException("Could not open log file " + output);
+        }
+    }
+
+    /**
+     * While buffered, info messages are only flushed along with other messages.
+     */
+    @Override
+    public void setBuffered(boolean buffered) {
+        this.buffered = buffered;
+        try {
+            writer.flush();
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
         }
     }
 
@@ -40,7 +54,7 @@ public class FileLogger implements ILogger {
     public void logInfo(String message) {
         try {
             writer.write("INFO: " + stripMessage(message) + "\n");
-            writer.flush();
+            if (!buffered) writer.flush();
         } catch (IOException ex) {
             throw new RuntimeException(ex);
         }
@@ -78,6 +92,7 @@ public class FileLogger implements ILogger {
      * Returns a copy of the given string, with formatting codes stripped away.
      */
     public String stripMessage(String message) {
-        return message == null ? null : FORMATTING_CODE_PATTERN.matcher(message).replaceAll("");
+        return message == null || message.indexOf('\u00a7') < 0 ? message
+                : FORMATTING_CODE_PATTERN.matcher(message).replaceAll("");
     }
 }

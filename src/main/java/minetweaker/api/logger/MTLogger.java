@@ -43,6 +43,13 @@ public class MTLogger implements ILogger {
     }
 
     @Override
+    public void setBuffered(boolean buffered) {
+        for (ILogger logger : loggers) {
+            logger.setBuffered(buffered);
+        }
+    }
+
+    @Override
     public void logCommand(String message) {
         for (ILogger logger : loggers) {
             logger.logCommand(message);
