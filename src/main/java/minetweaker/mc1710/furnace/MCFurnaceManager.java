@@ -146,19 +146,24 @@ public class MCFurnaceManager implements IFurnaceManager {
         private final IIngredient ingredient;
         private final ItemStack[] input;
         private final ItemStack output;
+        private final ItemStack[] replaced;
         private final double xp;
 
         public AddRecipeAction(IIngredient ingredient, ItemStack[] input, ItemStack output, double xp) {
             this.ingredient = ingredient;
             this.input = input;
             this.output = output;
+            this.replaced = new ItemStack[input.length];
             this.xp = xp;
         }
 
         @Override
         public void apply() {
-            for (ItemStack inputStack : input) {
-                FurnaceRecipes.smelting().func_151394_a(inputStack, output, (float) xp);
+            for (int i = 0; i < input.length; i++) {
+                // Non-null only if the smelting list compares stacks by value, as with Hodgepodge's
+                // speedupVanillaFurnace
+                replaced[i] = (ItemStack) FurnaceRecipes.smelting().getSmeltingList().remove(input[i]);
+                FurnaceRecipes.smelting().func_151394_a(input[i], output, (float) xp);
             }
         }
 
@@ -169,8 +174,11 @@ public class MCFurnaceManager implements IFurnaceManager {
 
         @Override
         public void undo() {
-            for (ItemStack inputStack : input) {
-                FurnaceRecipes.smelting().getSmeltingList().remove(inputStack);
+            for (int i = input.length - 1; i >= 0; i--) {
+                FurnaceRecipes.smelting().getSmeltingList().remove(input[i]);
+                if (replaced[i] != null) {
+                    FurnaceRecipes.smelting().getSmeltingList().put(input[i], replaced[i]);
+                }
             }
         }
 
